@@ -1,173 +1,184 @@
 # Iceberg-Aware Builder
 
-> Ein Claude-Code-Skill, der Solo-Builder vor unsichtbaren Produktionsrisiken schützt.
-> **v0.2 — fünf Awareness-Hebel, die zusammen 90–95% Iceberg-Abdeckung erreichen.**
+> A Claude Code skill that prompts solo builders to consider the invisible production layer of any build, alongside the visible MVP layer.
 
-[![Version](https://img.shields.io/badge/Version-0.2.0-blue.svg)](CHANGELOG.md)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-green.svg)](LICENSE)
-[![Status: aktiv](https://img.shields.io/badge/Status-aktiv-brightgreen.svg)](#roadmap)
-[![Sprache: DE](https://img.shields.io/badge/Sprache-DE-blue.svg)](#sprachen)
-[![Beiträge willkommen](https://img.shields.io/badge/Beiträge-willkommen-brightgreen.svg)](CONTRIBUTING.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Status: experimental](https://img.shields.io/badge/status-experimental-orange.svg)](#status)
+[![Skill language: German](https://img.shields.io/badge/skill%20language-German-blue.svg)](#languages)
 
 ---
 
-## Worum geht's
+## What this is
 
-Vibe Coding mit KI senkt die Hürde, Software zu bauen. Aber jede App hat zwei Seiten:
+A configurable Claude Code skill written in Markdown. When it triggers on a build request, it walks the conversation through a structured set of phases that include classification questions, mandatory documentation templates, suggested security tooling, and reference checklists for common production concerns (security, GDPR/DSGVO, scaling, backups, bus factor, sunset).
+
+**What it actually does:**
+- Asks four classification questions before any code is written
+- Assigns a risk tier (1–3) based on the answers and explains why
+- Generates mandatory documentation files (`ICEBERG-REPORT.md`, `ASSUMPTIONS.md`, `BUS-FACTOR-PLAN.md`, `SUNSET-PLAN.md`, etc.)
+- Suggests automated security tools to run (`npm audit`, `pip-audit`, `trufflehog`, `semgrep`, Mozilla Observatory, SSL Labs)
+- Walks through a critical user path with 12 stress questions
+- Produces a cross-AI review briefing for a second model
+- Recommends a cool-down period before launch
+
+**What it does NOT do:**
+- It does not modify or execute your code automatically
+- It does not block deployments or enforce anything at runtime
+- It does not connect to any external service, send telemetry, or track usage
+- It does not give legal, tax, or compliance advice
+- It does not provide any warranty or certification
+
+The skill is a structured prompt scaffold. Whether the AI you run it with actually follows the structure depends on that AI.
+
+## Who it is for
+
+Solo builders without a development team, QA, or code-review colleagues — people building with Claude Code, Cursor, Aider, Lovable, Bolt, v0, or similar tools, who carry full responsibility for the result themselves.
+
+It may also be useful for small teams looking for a lightweight pre-build checklist, but it was designed with the single-developer case in mind.
+
+## The visible vs invisible layers
 
 ```
-                    SICHTBAR (was die KI gerne baut)
+                    VISIBLE (what the AI tends to build)
         ┌─────────────────────────────────┐
-        │  UI · Happy Path · Demo-Logik   │
+        │  UI · happy path · demo logic   │
         ├─────────────────────────────────┤
         │                                 │
-        │   Auth · Backups · DSGVO        │
-        │   Rate Limiting · Logging       │
-        │   Skalierung · Monitoring       │
-        │   Verschlüsselung · Caching     │
-        │   Notfall-Plan · Sunset · ...   │
+        │   Auth · backups · GDPR         │
+        │   Rate limiting · logging       │
+        │   Scaling · monitoring          │
+        │   Encryption · caching          │
+        │   Incident plan · sunset · ...  │
         │                                 │
         └─────────────────────────────────┘
-              UNSICHTBAR (Produktionsrealität)
+              INVISIBLE (production reality)
 ```
 
-Die untere Hälfte wird gerne ignoriert – bis echte Nutzer, echte Daten oder echtes Geld im Spiel sind. Dieser Skill macht den Unterbau sichtbar und behandelbar.
+The skill is built around the metaphor that the lower half tends to be skipped in AI-assisted builds, and that surfacing it as explicit prompts and documentation helps a solo builder decide what to address now versus later.
 
-## Für wen
+## Phases
 
-Solo-Builder ohne Entwicklerteam, ohne QA, ohne Code-Review-Kollegen. Menschen, die mit Claude Code, Cursor, Aider, Lovable, Bolt oder v0 alleine bauen und die Verantwortung für das Ergebnis selbst tragen.
+| Phase | Purpose |
+|---|---|
+| **1. Classify** | Four questions about scale, criticality, data sensitivity, lifetime → tier assignment |
+| **2. Build** | Inline two-layer comments, assumptions log, non-negotiable minimums (auth via established provider, secrets in env vars, server-side validation, HTTPS) |
+| **2.5. Harden** | Suggested automated security tools per stack, plus online tools (SSL Labs, Mozilla Observatory) after deploy |
+| **3. Audit & hand-off** | Structured report, code walkthrough with stress questions, cross-AI review briefing, cool-down period, mandatory docs |
 
-## Was der Skill tut (v0.2)
+The phases are intended to scale with tier — Tier 1 (sandbox) skips most of them, Tier 3 (critical) runs all of them.
 
-Bei jedem Bau-Auftrag in Claude Code triggert der Skill automatisch eine **3+1-Phasen-Logik**:
+## Reference files
 
-1. **Phase 1 — Vor dem Build:** Klassifizierung in Tier 1 / 2 / 3 nach Nutzerzahl, Datensensibilität, Kritikalität und Lebensdauer.
-2. **Phase 2 — Während des Builds:** Inline-Kommentare, Annahmen-Log, automatische Mindeststandards, Müdigkeitswarnung, kontextspezifische **Lehrgeschichten** aus echten Vorfällen.
-3. **Phase 2.5 — Hardening (neu):** Automatische Sicherheits-Tools (`npm audit`, `pip-audit`, `trufflehog`, `semgrep`, Mozilla Observatory, SSL Labs etc.) — mit deutscher Klartext-Übersetzung.
-4. **Phase 3 — Nach dem Build:** Strukturierter **Code-Walkthrough** des kritischsten User-Pfads, Cross-AI-Review-Briefing, Pflicht-Dokumentation, Cool-Down mit **5 konkreten Pause-Trigger-Schritten**.
+The skill loads reference files on demand. None of these are exhaustive; they are starting points.
 
-Bei Tier 3 verweigert der Skill den Weiterbau, wenn er zu hohe Risiken erkennt – als letzte Reißleine für Solo-Builder. Die Schluss-Frage des Pause-Triggers lautet bewusst unangenehm: *"Bist du bereit, dein Privatvermögen für diesen Launch zu garantieren?"*
+| File | Purpose |
+|---|---|
+| [`automated-security-tools.md`](references/automated-security-tools.md) | Commands to run per stack, plus public web tools to check headers and TLS |
+| [`code-walkthrough.md`](references/code-walkthrough.md) | 12 stress questions per step of a chosen critical user path |
+| [`incident-stories.md`](references/incident-stories.md) | Anonymised solo-builder incident write-ups intended as concrete reminders |
+| [`pause-trigger-checklist.md`](references/pause-trigger-checklist.md) | Five concrete steps with artifacts to complete during a cool-down |
+| [`senior-mode-prompts.md`](references/senior-mode-prompts.md) | Persona prompts intended to reduce the AI's default agreeableness in critical phases |
+| [`classification-questions.md`](references/classification-questions.md) | Follow-up questions when tier assignment is unclear |
+| [`production-checklist.md`](references/production-checklist.md) | Per-tier checklist across seven domains |
+| [`managed-services-recommendations.md`](references/managed-services-recommendations.md) | Service options with stated strengths and weaknesses |
+| [`cross-ai-review-templates.md`](references/cross-ai-review-templates.md) | Briefing templates for a second AI to review the build |
+| [`dsgvo-self-assessment.md`](references/dsgvo-self-assessment.md) | GDPR/DSGVO self-assessment checklist (not legal advice) |
+| [`external-audit-providers.md`](references/external-audit-providers.md) | Categories of paid auditors with realistic price ranges |
+| [`bus-factor-template.md`](references/bus-factor-template.md) | Template for documenting single-point-of-failure handover |
+| [`sunset-plan-template.md`](references/sunset-plan-template.md) | Template for documenting how a project will be wound down |
 
-## Die fünf Hebel in v0.2
+## Quickstart
 
-| Hebel | Awareness-Gewinn | Wo im Skill | Reference |
-|---|---|---|---|
-| **Automatische Sicherheits-Tools** | 8–10% | Phase 2.5 | [automated-security-tools.md](references/automated-security-tools.md) |
-| **Code-Walkthrough** | 6–8% | Phase 3.2 | [code-walkthrough.md](references/code-walkthrough.md) |
-| **Echte Lehrgeschichten** | 4–6% | Phasen 1.4 / 2.7 | [incident-stories.md](references/incident-stories.md) |
-| **Schärferer Pause-Trigger** | 3–5% | Phasen 1.5 / 3.4 | [pause-trigger-checklist.md](references/pause-trigger-checklist.md) |
-| **Senior-Modus für die KI** | 2–4% | Phasen 2.5 / 3.2 / 3.3 | [senior-mode-prompts.md](references/senior-mode-prompts.md) |
-| **Summe** | **23–33%** | — | — |
+### Prerequisites
 
-## 5-Minuten-Quickstart
+- Claude Code (or a compatible AI build environment that supports custom skills)
+- Optional: access to a second AI model for cross-review (Codex, Gemini, a second Claude instance)
+- Optional, recommended: `npm` / `pip` / `cargo` installed so the suggested security tools can be run
 
-### Voraussetzungen
-
-- Claude Code installiert (oder eine kompatible KI-Build-Umgebung)
-- Optional: zweite KI für Cross-Review (Codex, Gemini, Cursor, Aider, oder eine zweite Claude-Instanz)
-- Optional, aber empfohlen: `npm`, `pip` o.ä. installiert, damit Phase-2.5-Tools laufen können
-
-### Installation
+### Install
 
 ```bash
-# Repo klonen
 git clone https://github.com/SiliconSampl/iceberg-aware-builder.git
 cd iceberg-aware-builder
 
-# Skill nach Claude Code kopieren
 mkdir -p ~/.claude/skills/iceberg-aware-builder
 cp -r skill/* ~/.claude/skills/iceberg-aware-builder/
 cp -r references ~/.claude/skills/iceberg-aware-builder/references
 
-# Konfiguration anlegen (optional)
+# Optional: copy default config
 cp profiles/default.yaml ~/.iceberg.config.yaml
 ```
 
-### Erster Test
+### Try it
 
-Öffne Claude Code und sage zum Beispiel:
+Open Claude Code and try a phrase like:
 
-> "Bau mir ein kleines Tool, das eingehende Kontaktanfragen in einer Datenbank speichert und mir per E-Mail benachrichtigt."
+> *"Build me a small tool that stores incoming contact requests in a database and emails me when one arrives."*
 
-Der Skill sollte automatisch laden, vier Klassifizierungsfragen stellen und das Projekt einer Tier-Stufe zuordnen, bevor Code geschrieben wird.
+If the skill triggers, the AI should ask the four classification questions before writing any code. If it does not trigger, check that the file path is correct and that your AI environment supports custom skills the way Claude Code does.
 
-Detaillierte Anleitung: [docs/quickstart.md](docs/quickstart.md).
+Full quickstart: [`docs/quickstart.md`](docs/quickstart.md).
 
-## Beispiele
+## Status
 
-| Beispiel | Tier | Beschreibung |
-|---|---|---|
-| [Internal Notes Tool](examples/tier-1-internal-tool/) | 1 | Internes Tool für eine Person, keine sensiblen Daten |
-| [Customer Onboarding App](examples/tier-2-customer-app/) | 2 | Echte Kunden, echte Daten, geschäftsrelevant |
-| [Payment Flow](examples/tier-3-payment-flow/) | 3 | Geld-Transaktionen, geschäftskritisch |
+**v0.2.0 — experimental.** The skill has not been independently evaluated. The percentage estimates in the changelog (e.g. *"awareness gain 8–10%"*) are the author's working estimates from the design process, not measurements from controlled testing. Treat them as intent, not as evidence.
 
-> Die Beispiele sind aktuell als Skizzen vorhanden — vollständige Builds folgen in v0.3.
+The skill is published as-is in the hope it is useful as a starting point for other solo builders. Feedback, corrections, and contributions are welcome.
 
-## Sprachen
+## Languages
 
-- 🇩🇪 Deutsch (Master, ab v0.1)
-- 🇬🇧 Englisch (geplant ab v0.3)
-- Weitere Sprachen via Community-Beiträge
+- 🇩🇪 German — current master language for the skill content and reference files
+- 🇬🇧 English — this README only; full English skill translation planned for a future release
+- Additional languages welcome via community contributions
 
-## Konfiguration
+## Configuration
 
-Anpassbar über `iceberg.config.yaml` (Home-Verzeichnis oder Projekt-Root):
+The skill reads `iceberg.config.yaml` from the project root, then from the home directory. Options include language, region preference, hosting preference, risk tolerance, preferred managed services, review requirements, and toggles for the v0.2 levers. Defaults are documented in [`profiles/default.yaml`](profiles/default.yaml). See [`docs/configuration.md`](docs/configuration.md) for the full reference.
 
-- Branchenprofil aktivieren (medical, ecommerce, saas, education, custom)
-- Region und Hosting-Präferenz (eu_only, eu_preferred, any)
-- Bevorzugte Managed Services
-- Risikotoleranz (conservative, balanced, experimental)
-- Sprache der Outputs
-- v0.2-spezifisch: Phase 2.5 ein/aus, Senior-Modus ein/aus, Pause-Trigger-Schritte als Pflicht
+## What the skill is explicitly not
 
-Details: [docs/configuration.md](docs/configuration.md).
-
-## Was der Skill NICHT leistet
-
-Damit hier kein Missverständnis aufkommt:
-
-- Kein Ersatz für Rechts-, Steuer- oder Datenschutzberatung
-- Kein Ersatz für professionelle Pen-Tests oder Sicherheits-Audits
-- Keine Garantie der Produktionsreife – die Verantwortung verbleibt beim Builder
-- Keine automatische Code-Reparatur (der Skill erkennt Lücken, schlägt Fixes vor, du entscheidest)
-- Keine Zertifizierung nach DSGVO, ISO 27001, SOC 2 oder vergleichbaren Standards
-- Kein Ersatz für echten Senior-Entwickler — der Senior-Modus simuliert die Haltung, nicht die Erfahrung
+- It is **not legal, tax, accounting, or compliance advice.** GDPR, PCI-DSS, HIPAA, and similar regimes require professional consultation.
+- It is **not a penetration test or security audit.** It points at tools; running them and interpreting the results responsibly is on the user.
+- It is **not a certification** of any kind. It does not produce GDPR, ISO 27001, SOC 2, or comparable assurances.
+- It is **not a replacement for an experienced senior engineer.** The "senior mode" prompts are a prompt-engineering technique to reduce AI agreeableness; they do not give the AI senior-level judgement.
+- It is **not a guarantee of any outcome.** Whether a build is safe to launch depends on far more than this skill can capture.
 
 ## Roadmap
 
-| Version | Inhalt | Status |
+| Version | Scope | Status |
 |---|---|---|
-| v0.1 | Skill-Kern, 3-Phasen-Logik, Default-Profil, Deutsch | ✅ erledigt |
-| v0.2 | Phase 2.5 (Auto-Tools), Walkthrough, Lehrgeschichten, schärferer Pause-Trigger, Senior-Modus | ✅ **aktuelle Version** |
-| v0.3 | Englische Sprachversion, drei Branchenprofile (Medical, E-Commerce, SaaS), vollständige Beispiel-Builds | 📋 geplant |
-| v1.0 | Alle Acceptance Criteria erfüllt, erste externe Reviews, stabile Profile-API | 📋 geplant |
+| v0.1 | Skill core, three-phase logic, default profile, German | shipped |
+| v0.2 | Phase 2.5 (automated tools), walkthrough, incident stories, sharpened pause-trigger, senior mode | **current** |
+| v0.3 | English translation of the skill itself, three industry profiles (Medical, E-Commerce, SaaS), complete worked examples | planned |
+| v1.0 | Acceptance criteria met, external reviews, stable profile API | planned |
 
-Vollständige Anforderungsspezifikation: [REQUIREMENTS.md](REQUIREMENTS.md).
+See [`REQUIREMENTS.md`](REQUIREMENTS.md) for the full specification and [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
-## Beitrag
+## Contributing
 
-Beiträge sind ausdrücklich willkommen. Besonders:
+Contributions are welcome — particularly:
 
-- Neue **Lehrgeschichten** für `references/incident-stories.md`
-- Neue Branchenprofile
-- Übersetzungen
-- Beispiel-Builds für die Showcase-Sektion
-- Verbesserungen der Audit-Domänen
-- Neue Cross-AI-Review-Templates
-- Neue Tool-Empfehlungen für `references/automated-security-tools.md`
+- New incident stories for [`references/incident-stories.md`](references/incident-stories.md) (anonymised and with permission)
+- Industry profiles
+- Translations
+- Tool corrections in [`references/automated-security-tools.md`](references/automated-security-tools.md)
+- Worked examples for the `examples/` directory
 
-Lies bitte [CONTRIBUTING.md](CONTRIBUTING.md) und [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) first.
 
-## Sicherheit
+## Reporting security issues in the skill itself
 
-Sicherheitslücken im Skill selbst bitte vertraulich melden. Anleitung in [SECURITY.md](SECURITY.md).
+Please do not open a public issue. Use the GitHub *"Report a vulnerability"* feature in the Security tab, or follow the process in [`SECURITY.md`](SECURITY.md). For vulnerabilities in software *you* build with the skill, follow your own incident response process — that is outside the scope of this repository.
 
-## Lizenz
+## License
 
-[MIT](LICENSE) – kommerziell und privat frei nutzbar.
+[MIT](LICENSE). You may use, modify, and redistribute, including commercially. There is no warranty.
 
 ## Disclaimer
 
-Dieser Skill wird ohne jede Gewährleistung bereitgestellt. Trotz aller Sorgfalt verbleibt das Restrisiko für jedes gebaute Projekt beim Builder selbst. Der Skill ersetzt keine fachliche Beratung in rechtlichen, steuerlichen, datenschutz- oder sicherheitsbezogenen Fragen.
+This skill is provided **as-is, without warranty of any kind, express or implied**, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement.
 
-Die fünf Awareness-Hebel in v0.2 bringen die Iceberg-Abdeckung schätzungsweise auf 90–95%. Die letzten 5–10% bleiben Lücke, weil sie nur durch echte Erfahrung schließbar sind — kein Skill kann ersetzen, dass du einmal einen 3-Uhr-nachts-Anruf wegen eines Live-Vorfalls erlebt hast. Bei Tier 3 bleibt menschlicher Audit Pflicht.
+The author and contributors are not liable for any decision made on the basis of the skill's output, for any production incident in software you build with it, or for any compliance, security, or operational outcome. Responsibility for every build using this skill remains entirely with the builder.
+
+The skill organises checklists and prompts that have proven useful in solo-builder practice; it does not replace professional advice (legal, security, accounting, data protection), and it does not by itself make any project production-ready.
