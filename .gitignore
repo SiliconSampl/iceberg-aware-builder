@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local config — must never be committed (contains secrets / private prefs)
+.iceberg.config.yaml
+iceberg.config.yaml
+.env
+.env.local
+.env.*.local
+
+# Personal Bus-Factor / Sunset working copies — these live in the consuming project, not in this repo
+BUS-FACTOR-PLAN.md
+SUNSET-PLAN.md
+ICEBERG-REPORT.md
+ASSUMPTIONS.md
+SECURITY-AUDIT.md
+WALKTHROUGH.md
+REVIEW-ADVERSARIAL.md
+
+# Logs
+*.log
+
+# Node — only if anyone ever bootstraps tooling in here
+node_modules/

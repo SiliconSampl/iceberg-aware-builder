@@ -1,0 +1,158 @@
+# Iceberg-Aware Builder – Default-Profil
+# Diese Konfiguration gilt, wenn der Builder kein spezifisches Branchenprofil aktiviert.
+# Pfad: ~/.iceberg.config.yaml oder <projekt>/iceberg.config.yaml
+
+# ─────────────────────────────────────────────────────────────
+# GRUNDEINSTELLUNGEN
+# ─────────────────────────────────────────────────────────────
+
+profile: default
+# Mögliche Werte: default | medical | ecommerce | saas | education | custom
+# Branchenprofile überlagern dieses Default-Profil und setzen branchenspezifische Defaults.
+
+language: de
+# Sprache der Skill-Outputs. Mögliche Werte: de | en | (weitere via Community)
+
+region: eu
+# Geografischer Schwerpunkt. Beeinflusst Compliance-Defaults und Hosting-Empfehlungen.
+# Mögliche Werte: eu | us | uk | global
+
+hosting_preference: eu_preferred
+# Mögliche Werte:
+#   eu_only       – nur EU-Hosting akzeptieren (z.B. medizinische Daten)
+#   eu_preferred  – EU bevorzugen, US erlaubt mit Begründung (Default)
+#   any           – kein geografischer Filter
+
+# ─────────────────────────────────────────────────────────────
+# RISIKOTOLERANZ
+# ─────────────────────────────────────────────────────────────
+
+risk_tolerance: balanced
+# Mögliche Werte:
+#   conservative – im Zweifel höher klassifizieren, mehr Pflicht-Checks
+#   balanced     – ausgewogen (Default)
+#   experimental – schnellere Builds, weniger Pflicht-Checks (nur Tier 1 empfohlen)
+
+# ─────────────────────────────────────────────────────────────
+# BEVORZUGTE MANAGED SERVICES
+# ─────────────────────────────────────────────────────────────
+# Der Skill schlägt diese als Default vor. Du kannst jederzeit andere wählen.
+# Leerer String = "Skill soll passend vorschlagen".
+
+managed_services_preference:
+  hosting: ""              # vercel | netlify | cloudflare | hetzner | self-hosted
+  database: ""             # supabase | neon | planetscale | firebase | self-hosted
+  auth: ""                 # clerk | auth0 | supabase | firebase | self-hosted
+  payments: ""             # stripe | mollie | paddle | self-hosted
+  monitoring: ""           # sentry | logtail | better-stack | self-hosted
+  email: ""                # resend | postmark | sendgrid | self-hosted
+  analytics_privacy: ""    # plausible | matomo | umami | none
+
+# ─────────────────────────────────────────────────────────────
+# MARKEN-DEFAULTS (optional)
+# ─────────────────────────────────────────────────────────────
+# Leerlassen, wenn der Skill markenneutral arbeiten soll.
+# Wenn gesetzt, verwendet der Skill diese Werte für UI-Elemente, E-Mail-Templates etc.
+
+brand:
+  name: ""
+  primary_color: ""
+  secondary_color: ""
+  font: ""
+  tonality: ""             # z.B. "professionell, sachlich" oder "freundlich, locker"
+  legal_entity: ""         # für Impressum-Generierung
+  contact_email: ""
+
+# ─────────────────────────────────────────────────────────────
+# REVIEW-PFLICHTEN
+# ─────────────────────────────────────────────────────────────
+
+review:
+  cross_ai_review_required_from_tier: 2
+  # Ab welcher Tier-Stufe wird Cross-AI-Review verpflichtend?
+
+  cool_down_hours_tier_1: 0
+  cool_down_hours_tier_2: 24
+  cool_down_hours_tier_3: 168
+  # Wartezeit zwischen Build-Fertigstellung und Go-Live (in Stunden).
+
+  external_audit_required_from_tier: 3
+  # Ab welcher Tier-Stufe wird ein bezahlter externer Audit empfohlen?
+
+  preferred_review_ai: ""
+  # Welche zweite KI bevorzugst du für Cross-AI-Review?
+  # Mögliche Werte: codex | gemini | cursor | aider | claude-second-instance
+
+# ─────────────────────────────────────────────────────────────
+# ERINNERUNGEN
+# ─────────────────────────────────────────────────────────────
+
+reminders:
+  weekly_self_check: true
+  quarterly_review: true
+  annual_review: true
+  fatigue_warning_hours: 3
+  # Nach wie vielen Stunden Build-Session warnt der Skill vor Müdigkeitsfehlern?
+
+# ─────────────────────────────────────────────────────────────
+# ERWEITERTE OPTIONEN
+# ─────────────────────────────────────────────────────────────
+
+advanced:
+  enforce_documentation: true
+  # Wenn true, blockiert der Skill den Build-Abschluss bei fehlender Pflicht-Dokumentation.
+
+  block_tier_3_without_audit_plan: true
+  # Wenn true, verweigert der Skill Tier-3-Builds ohne dokumentierten Audit-Plan.
+
+  pause_trigger_threshold: critical
+  # Wann der Pause-Trigger greift. Mögliche Werte: never | critical | high | balanced
+  # critical = nur bei akut kritischen Risiken
+
+  cost_projection_users:
+    - 1000
+    - 10000
+    - 100000
+    # Für welche Nutzerzahlen soll die Kostenprojektion ausgegeben werden?
+
+# ─────────────────────────────────────────────────────────────
+# v0.2 — FÜNF AWARENESS-HEBEL
+# ─────────────────────────────────────────────────────────────
+# Steuerung der Hebel, die in v0.2 hinzugefügt wurden.
+# Defaults entsprechen den Empfehlungen aus dem Skill-Kern.
+
+v0_2_levers:
+
+  # Hebel 1 — Automatische Sicherheits-Tools (Phase 2.5)
+  automated_security_tools:
+    enabled_from_tier: 2          # 1 | 2 | 3 — ab welchem Tier Pflicht
+    run_locally: true              # Tools lokal ausführen (false = nur Befehle ausgeben)
+    online_tools_after_deploy: true
+    propose_ci_workflow: true      # GitHub-Action vorschlagen
+
+  # Hebel 2 — Code-Walkthrough (Phase 3.2)
+  code_walkthrough:
+    required_from_tier: 2          # ab Tier 2 Pflicht
+    paths_tier_3: 2                # bei Tier 3 mind. 2 Pfade
+    stress_questions: 12
+
+  # Hebel 3 — Lehrgeschichten (Phase 1.4 / 2.7)
+  incident_stories:
+    show_in_phase_1_tier_3: true
+    show_in_phase_2_on_risk_patterns: true
+    max_stories_per_build: 3
+
+  # Hebel 4 — Schärferer Pause-Trigger
+  pause_trigger:
+    require_artefacts_tier_2: [adversarial_review, walkthrough, security_audit, sunset_plan, risk_statement]
+    require_artefacts_tier_3: [adversarial_review, walkthrough, security_audit, bus_factor_plan, sunset_plan, risk_statement]
+    ask_private_wealth_question_tier_3: true
+    minimum_cool_down_hours_tier_2: 12
+    minimum_cool_down_hours_tier_3: 72
+
+  # Hebel 5 — Senior-Modus
+  senior_mode:
+    enabled_in_phase_2_5: true
+    enabled_in_walkthrough: true
+    enabled_in_cross_ai_review: true
+    persona_variant: "tired_senior_dev"   # tired_senior_dev | brutal_pen_tester | dsp_specialist
